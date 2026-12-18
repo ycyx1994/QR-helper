@@ -161,7 +161,7 @@
     <div class="gl">{$_('set.installApp')}</div>
     <div class="gr">{#if installed}<span class="badge">{$_('set.installed')}</span>{:else}<Icon name="download" cls="ic-sm" />{/if}</div>
   </button>
-  <div class="g-row"><div class="gl">{$_('set.version')}</div><div class="gr">v0.1.0</div></div>
+  <div class="g-row"><div class="gl">{$_('set.version')}</div><div class="gr">v0.1.1</div></div>
   <div class="g-row">
     <div class="gl">{$_('set.update')}</div>
     <div class="gr">
