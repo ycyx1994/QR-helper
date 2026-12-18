@@ -5,10 +5,12 @@ import App from './App.svelte';
 import { setupI18n } from './lib/i18n';
 import { settings } from './lib/settings';
 import { initInstallPrompt, initSwUpdate } from './lib/pwa';
+import { initSafeArea } from './lib/safe-area';
 
 setupI18n(get(settings).lang);
 initInstallPrompt();
 initSwUpdate();
+initSafeArea();
 
 const app = mount(App, { target: document.getElementById('app')! });
 

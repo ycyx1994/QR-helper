@@ -103,12 +103,16 @@ a { color: var(--primary); }
 :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 
 /* ===== 布局 ===== */
-.app { min-height: 100dvh; display: flex; flex-direction: column; }
+/* 安全区内边距：默认实时取 env()；iOS PWA 下由 safe-area.ts 冻结为常量防抖动 */
+:root { --sat: env(safe-area-inset-top); --sab: env(safe-area-inset-bottom); }
+/* 高度用 svh（静态）而非 dvh（动态）：dvh 在 iOS 滚动/键盘/视口变化时重算，
+   会引发文档高度重排，导致 fixed 底栏上下抖动 */
+.app { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; }
 
 .appbar {
   position: sticky; top: 0; z-index: 20;
   display: flex; align-items: center; justify-content: space-between;
-  padding: calc(10px + env(safe-area-inset-top)) 20px 6px;
+  padding: calc(10px + var(--sat)) 20px 6px;
   background: color-mix(in srgb, var(--bg) 86%, transparent);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
@@ -122,13 +126,15 @@ a { color: var(--primary); }
 }
 .icon-btn:active { filter: brightness(.93); }
 
-.content { padding: 6px 0 calc(96px + env(safe-area-inset-bottom)); }
+.content { padding: 6px 0 calc(96px + var(--sab)); }
 
 /* 底部导航（M3 浮动药丸） */
 .nav {
-  position: fixed; left: 16px; right: 16px; bottom: calc(14px + env(safe-area-inset-bottom));
+  position: fixed; left: 16px; right: 16px; bottom: calc(14px + var(--sab));
   height: 66px; border-radius: 999px; background: var(--surface-2);
   display: flex; align-items: center; justify-content: space-around; z-index: 30;
+  /* 独立合成层：避免相机视频/毛玻璃重绘时触发底栏闪烁 */
+  transform: translateZ(0);
 }
 .nav .item {
   display: flex; flex-direction: column; align-items: center; gap: 3px;
@@ -315,7 +321,7 @@ a { color: var(--primary); }
 }
 
 .toast {
-  position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  position: fixed; left: 50%; bottom: calc(96px + var(--sab)); transform: translateX(-50%);
   background: var(--text); color: var(--bg); padding: 12px 20px; border-radius: 14px; font-size: 13.5px;
   z-index: 70; box-shadow: 0 8px 24px rgba(0, 0, 0, .25);
   max-width: calc(100vw - 32px); overflow-wrap: anywhere; text-align: center;
