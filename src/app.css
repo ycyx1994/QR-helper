@@ -84,6 +84,12 @@ html, body { touch-action: manipulation; overscroll-behavior: none; overflow-x: 
 }
 
 html, body { height: 100%; overflow: hidden; }
+/* iOS standalone 下 html/body 的 100% 同样会短一个状态栏高度，配合 overflow:hidden
+   会把已用 100vh 撑满的 .app 底部裁掉（底栏被背景色块盖住）；统一改用 100vh */
+@media (display-mode: standalone) {
+  html, body { height: 100vh; }
+}
+html.ios-standalone, html.ios-standalone body { height: 100vh; }
 body {
   background: var(--bg);
   color: var(--text);
