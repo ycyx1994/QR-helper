@@ -83,7 +83,7 @@ html, body { touch-action: manipulation; overscroll-behavior: none; overflow-x: 
   --bg: #0D1118; --surface: #141A24; --surface-2: #1E2632; --text: #DBE2EE; --muted: #8E9AB0; --line: #29333F;
 }
 
-html, body { height: 100%; }
+html, body { height: 100%; overflow: hidden; }
 body {
   background: var(--bg);
   color: var(--text);
@@ -103,14 +103,16 @@ a { color: var(--primary); }
 :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 
 /* ===== 布局 ===== */
-/* 安全区内边距：默认实时取 env()；iOS PWA 下由 safe-area.ts 冻结为常量防抖动 */
+/* 安全区内边距：默认实时取 env()；iOS 主屏幕 PWA 下由 safe-area.ts 冻结为常量防抖动 */
 :root { --sat: env(safe-area-inset-top); --sab: env(safe-area-inset-bottom); }
-/* 高度用 svh（静态）而非 dvh（动态）：dvh 在 iOS 滚动/键盘/视口变化时重算，
-   会引发文档高度重排，导致 fixed 底栏上下抖动 */
-.app { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; }
+/* App 壳布局：整屏高度 + 内部滚动，导航为普通流式元素。
+   不用 position:fixed 底栏——iOS 主屏幕 PWA 中 fixed 元素相对布局视口定位，
+   后台恢复/键盘/旋转后易与可视视口错位，出现上下抽动、位置不一致。
+   高度取静态 svh（非 dvh），避免动态视口重算引发重排 */
+.app { height: 100vh; height: 100svh; display: flex; flex-direction: column; overflow: hidden; }
 
 .appbar {
-  position: sticky; top: 0; z-index: 20;
+  flex: none;
   display: flex; align-items: center; justify-content: space-between;
   padding: calc(10px + var(--sat)) 20px 6px;
   background: color-mix(in srgb, var(--bg) 86%, transparent);
@@ -126,15 +128,19 @@ a { color: var(--primary); }
 }
 .icon-btn:active { filter: brightness(.93); }
 
-.content { padding: 6px 0 calc(96px + var(--sab)); }
+/* 唯一滚动区：内容在壳内滚动，顶/底栏始终钉在壳上 */
+.content {
+  flex: 1; min-height: 0;
+  overflow-y: auto; overscroll-behavior-y: none;
+  padding: 6px 0 16px;
+}
 
-/* 底部导航（M3 浮动药丸） */
+/* 底部导航（M3 浮动药丸）：壳底流式元素 */
 .nav {
-  position: fixed; left: 16px; right: 16px; bottom: calc(14px + var(--sab));
+  flex: none;
+  margin: 6px 16px calc(14px + var(--sab));
   height: 66px; border-radius: 999px; background: var(--surface-2);
   display: flex; align-items: center; justify-content: space-around; z-index: 30;
-  /* 独立合成层：避免相机视频/毛玻璃重绘时触发底栏闪烁 */
-  transform: translateZ(0);
 }
 .nav .item {
   display: flex; flex-direction: column; align-items: center; gap: 3px;
@@ -332,6 +338,8 @@ a { color: var(--primary); }
   /* 左侧固定导航栏：收起 72px 图标栏，hover 展开 232px */
   .app { padding-left: 96px; }
   .nav {
+    /* 桌面端为左侧悬浮栏：回归 fixed，不占壳内流 */
+    position: fixed; margin: 0;
     left: 14px; top: 14px; right: auto; bottom: auto;
     width: 72px; height: auto;
     flex-direction: column; justify-content: flex-start; align-items: stretch;

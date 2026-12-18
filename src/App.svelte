@@ -19,6 +19,8 @@
   }
 
   let tab: Tab = $state(tabFromUrl());
+  // 壳内滚动区（main.content）：切 tab 时复位它的滚动位置（整页不再滚动）
+  let contentEl: HTMLElement | undefined = $state();
   // 生成页预填：文本 + 递增 nonce（消费方仅在 nonce 变化时覆盖编辑内容，避免清空后"复活"）
   let prefillText = $state('');
   let prefillNonce = $state(0);
@@ -60,7 +62,7 @@
     // 同 tab 重复进入用 replaceState 防重复条目；切 tab 用 pushState 建历史条目（后退可回到上一 tab）
     if (sameTab) history.replaceState(null, '', url);
     else history.pushState(null, '', url);
-    window.scrollTo({ top: 0 });
+    contentEl?.scrollTo({ top: 0 });
   }
 
   // 初始进入：replaceState 建立基线 URL（补 ?tab=），之后 pushState 的条目才有可回退起点
@@ -153,7 +155,7 @@
     </div>
   {/if}
 
-  <main class="content">
+  <main class="content" bind:this={contentEl}>
     {#if tab === 'scan'}
       <ScanView ongenerate={(text) => navigate('generate', text)} />
     {:else if tab === 'generate'}

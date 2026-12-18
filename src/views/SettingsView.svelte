@@ -6,6 +6,9 @@
   import { switchLang, type LangPref } from '../lib/i18n';
   import { history, exportCsv } from '../lib/history';
   import { showToast } from '../lib/ui/toast';
+  // 版本号单一来源：package.json（发版只需改一处）
+  import pkg from '../../package.json';
+  const appVersion = pkg.version;
   import {
     isStandalone,
     isIosSafari,
@@ -161,7 +164,7 @@
     <div class="gl">{$_('set.installApp')}</div>
     <div class="gr">{#if installed}<span class="badge">{$_('set.installed')}</span>{:else}<Icon name="download" cls="ic-sm" />{/if}</div>
   </button>
-  <div class="g-row"><div class="gl">{$_('set.version')}</div><div class="gr">v0.1.1</div></div>
+  <div class="g-row"><div class="gl">{$_('set.version')}</div><div class="gr">v{appVersion}</div></div>
   <div class="g-row">
     <div class="gl">{$_('set.update')}</div>
     <div class="gr">
