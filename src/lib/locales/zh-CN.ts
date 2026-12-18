@@ -12,6 +12,8 @@ export default {
   'scan.stop': '停止相机',
   'scan.torch': '闪光灯',
   'scan.image': '识别图片',
+  'scan.shoot': '拍照识别',
+  'scan.iosHint': 'iOS 每次启动都会询问相机权限（系统限制），点「允许」即可继续；「拍照识别」走系统相机，全程无弹窗',
   'scan.dropHint': '拖拽、粘贴或点击选择图片识别',
   'scan.result': '识别结果',
   'scan.empty': '取景框对准二维码或条码即可识别',

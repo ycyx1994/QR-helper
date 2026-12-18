@@ -18,6 +18,16 @@ export function isStandalone(): boolean {
   );
 }
 
+/** iOS/iPadOS 设备（含 iPadOS 13+ 桌面版 UA、第三方内嵌浏览器） */
+export function isIos(): boolean {
+  const ua = navigator.userAgent;
+  return (
+    /iP(hone|ad|od)/.test(ua) ||
+    // iPadOS 13+ 伪装桌面 UA：MacIntel + 多点触控
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  );
+}
+
 /** iOS Safari：只能走「分享 → 添加到主屏幕」，无 beforeinstallprompt */
 export function isIosSafari(): boolean {
   const ua = navigator.userAgent;

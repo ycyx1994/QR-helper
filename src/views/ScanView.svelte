@@ -11,6 +11,7 @@
   import type { ScanResult } from '../lib/types';
   import { get } from 'svelte/store';
   import { pendingImage } from '../lib/paste';
+  import { isIos, isStandalone } from '../lib/pwa';
 
   let { ongenerate }: { ongenerate: (text: string) => void } = $props();
 
@@ -34,6 +35,12 @@
   let lastAt = 0;
   let audioCtx: AudioContext | null = null;
   let fileInput: HTMLInputElement | undefined = $state();
+  // iOS 主屏幕 PWA：媒体权限为会话级临时授权，每次冷启动都被系统回收并重新弹框，
+  // 且要求 getUserMedia 由用户手势触发 → 全程只在用户点击时开相机，绝不自动弹
+  const iosPwa = isIos() && isStandalone();
+  // iOS（含 Safari）：提供「拍照识别」走 <input capture> 系统相机，全程无权限弹框
+  const showShoot = isIos();
+  let shootInput: HTMLInputElement | undefined = $state();
   // 组件存活标志：onDestroy 置 false，防止 await 期间销毁后仍持有相机流
   let alive = true;
   // 页面隐藏前是否处于扫描态（恢复可见时自动重开）
@@ -58,6 +65,7 @@
     }
     void (async () => {
       if (!window.isSecureContext) return;
+      if (iosPwa) return;
       if (!get(settings).autoCamera) return;
       try {
         const status = await navigator.permissions.query({ name: 'camera' as PermissionName });
@@ -131,7 +139,8 @@
       if (scanning) stop();
     } else if (wasScanning) {
       wasScanning = false;
-      void start();
+      // iOS PWA：恢复可见时不自动重开（系统可能再次弹权限框），由用户点击「继续扫描」
+      if (!iosPwa) void start();
     }
   }
 
@@ -309,6 +318,9 @@
         {/if}
       </div>
       <div class="cam-idle-sub">{$_('scan.dropHint')}</div>
+      {#if iosPwa}
+        <div class="cam-idle-sub">{$_('scan.iosHint')}</div>
+      {/if}
     </div>
   {/if}
   <div class="cam-bar">
@@ -327,6 +339,13 @@
         <Icon name="camera" cls="ic-sm" />
         {result ? $_('scan.resume') : $_('scan.start')}
       </button>
+    {/if}
+    {#if showShoot}
+      <button class="btn btn-ghost glass" onclick={() => shootInput?.click()}>
+        <Icon name="camera" cls="ic-sm" />
+        {$_('scan.shoot')}
+      </button>
+      <input type="file" accept="image/*" capture="environment" hidden bind:this={shootInput} onchange={onPick} />
     {/if}
     <button class="btn btn-ghost glass" onclick={() => fileInput?.click()}>
       <Icon name="image" cls="ic-sm" />
