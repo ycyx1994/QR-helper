@@ -19,6 +19,8 @@ function measure(name: 'safe-area-inset-top' | 'safe-area-inset-bottom'): number
  */
 export function initSafeArea(): void {
   if (!isIos() || !isStandalone()) return;
+  // 供 app.css 识别 iOS 主屏幕 PWA（高度单位等平台特例），不依赖 display-mode 媒体查询
+  document.documentElement.classList.add('ios-standalone');
 
   let lastTop = -1;
   let lastBottom = -1;

@@ -108,8 +108,15 @@ a { color: var(--primary); }
 /* App 壳布局：整屏高度 + 内部滚动，导航为普通流式元素。
    不用 position:fixed 底栏——iOS 主屏幕 PWA 中 fixed 元素相对布局视口定位，
    后台恢复/键盘/旋转后易与可视视口错位，出现上下抽动、位置不一致。
-   高度取静态 svh（非 dvh），避免动态视口重算引发重排 */
-.app { height: 100vh; height: 100svh; display: flex; flex-direction: column; overflow: hidden; }
+   高度：Safari 浏览器模式用 dvh（跟随地址栏）；iOS 主屏幕 PWA 用 100vh——
+   iOS（含 iOS 26）standalone 下 100dvh/100svh 会错误地扣掉状态栏高度，
+   导致壳底比屏幕短一截（底栏下方出现空带），100vh 才是整屏高度 */
+.app { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+@media (display-mode: standalone) {
+  .app { height: 100vh; }
+}
+/* 兼容 display-mode 媒体查询不可用的旧 iOS（由 safe-area.ts 添加标记） */
+html.ios-standalone .app { height: 100vh; }
 
 .appbar {
   flex: none;
