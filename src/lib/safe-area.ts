@@ -1,11 +1,11 @@
 import { isIos, isStandalone } from './pwa';
 
-/** 探针测量当前 env(safe-area-inset-*) 值（px） */
-function measure(name: 'safe-area-inset-top' | 'safe-area-inset-bottom'): number {
+/** 探针测量任意 CSS 高度表达式（px），如 env(safe-area-inset-top) 或 calc(100vh - 100dvh) */
+function measure(expr: string): number {
   const el = document.createElement('div');
-  el.style.cssText = `position:fixed;top:0;left:0;width:0;height:env(${name});visibility:hidden;pointer-events:none`;
+  el.style.cssText = `position:fixed;top:0;left:0;width:0;height:${expr};visibility:hidden;pointer-events:none`;
   document.body.appendChild(el);
-  const v = el.offsetHeight; // height: env(...) → offsetHeight 即 inset 值
+  const v = el.offsetHeight; // height: <expr> → offsetHeight 即表达式值
   el.remove();
   return v;
 }
@@ -25,19 +25,26 @@ export function initSafeArea(): void {
   let lastTop = -1;
   let lastBottom = -1;
   const apply = () => {
-    const top = measure('safe-area-inset-top');
-    const bottom = measure('safe-area-inset-bottom');
+    // 顶部：启动瞬间 env() 会误报 0（webview 尚未铺满）；standalone 下
+    // 100vh-100dvh 恒等于状态栏高 ≈ 顶部安全区，取大者兜底（旧浏览器算式无效时探针得 0，自然回落到 env）
+    const top = Math.max(
+      measure('env(safe-area-inset-top)'),
+      measure('calc(100vh - 100dvh)')
+    );
+    const bottom = measure('env(safe-area-inset-bottom)');
     if (top === lastTop && bottom === lastBottom) return;
     lastTop = top;
     lastBottom = bottom;
     const root = document.documentElement.style;
     root.setProperty('--sat', `${top}px`);
-    root.setProperty('--sab', `${bottom}px`);
+    // 底部仅在测得正值时覆盖：启动瞬间误报的 0 不写入（保留 CSS 实时 env() 自纠），
+    // env 抖动到 0 时也不会把已冻结的正确值拉回去
+    if (bottom > 0) root.setProperty('--sab', `${bottom}px`);
   };
 
-  // 启动初期 webview 尚未铺满到状态栏下方，env() 会暂报 0；此刻冻结会把 0
-  // 写死、盖掉 CSS 实时值（顶栏钻进状态栏一下再跳回）。等 load 后再冻结，
-  // 之前保持 CSS 默认的实时 env()；个别机型 webview 铺满晚于 load，延时补测一次
+  // main.ts 在 mount 前调用：首帧前即给出正确顶部，不给标题钻进状态栏的机会；
+  // load/延时补测覆盖 webview 铺满晚于脚本、env 后到等场景（幂等）
+  apply();
   const boot = () => {
     apply();
     setTimeout(apply, 800);
