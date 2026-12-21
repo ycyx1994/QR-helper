@@ -128,9 +128,9 @@ html.ios-standalone .app { height: 100vh; }
   flex: none;
   display: flex; align-items: center; justify-content: space-between;
   padding: calc(10px + var(--sat)) 20px 6px;
-  background: color-mix(in srgb, var(--bg) 86%, transparent);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  /* 壳布局后内容不再从顶栏后滚过，纯色即可；
+     不用 backdrop-filter——每帧一个 GPU 模糊层，纯色背景下视觉无变化 */
+  background: var(--bg);
 }
 .appbar .brand { display: flex; align-items: center; gap: 10px; font-size: 21px; font-weight: 700; }
 .brand .logo { width: 34px; height: 34px; border-radius: 11px; background: linear-gradient(150deg, #2E3130 0%, #151716 100%); color: #fff; display: grid; place-items: center; }

@@ -6,7 +6,8 @@ export interface DecodeReq {
   id: number;
   width: number;
   height: number;
-  data: Uint8ClampedArray;
+  /** 帧像素（transfer 而非克隆的 ArrayBuffer，长度 = width×height×4） */
+  data: ArrayBuffer;
 }
 
 export interface DecodeRes {
@@ -54,6 +55,7 @@ prepareZXingModule({
 onmessage = async (e: MessageEvent<DecodeReq>) => {
   const { id, width, height, data } = e.data;
   try {
+    // 零拷贝：直接用转移来的 buffer 包装像素数组，再交给 ImageData 作 backing store
     const imageData = new ImageData(new Uint8ClampedArray(data), width, height);
     const results = await readBarcodes(imageData, {
       maxNumberOfSymbols: 1,

@@ -94,7 +94,7 @@ export class Decoder {
     return promise;
   }
 
-  /** 解码一帧 ImageData */
+  /** 解码一帧 ImageData（零拷贝：调用后该 ImageData 的底层 buffer 被转移，不可再复用） */
   async decode(imageData: ImageData): Promise<ScanResult[]> {
     await this.#ensure();
     const id = this.#nextId++;
@@ -112,12 +112,13 @@ export class Decoder {
         return;
       }
       try {
-        w.postMessage({
-          id,
-          width: imageData.width,
-          height: imageData.height,
-          data: new Uint8ClampedArray(imageData.data)
-        });
+        // 零拷贝：转移 ImageData 底层 ArrayBuffer 给 worker（每帧 ~900KB，
+        // 传统 new+结构化克隆会多 3 次 memcpy 与 GC 压力）
+        const buf = imageData.data.buffer as ArrayBuffer;
+        w.postMessage(
+          { id, width: imageData.width, height: imageData.height, data: buf },
+          [buf]
+        );
       } catch (e) {
         clearTimeout(timer);
         this.#pending.delete(id);
