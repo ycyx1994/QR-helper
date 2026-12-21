@@ -78,14 +78,23 @@ export function parseWifi(text: string): Record<string, string> {
   return out;
 }
 
+/** 文本值反转义（与 payloads.ts textUnescape / Android Payloads.textUnescape 同义）：`\r`/`\R` 丢弃、`\n`/`\N` → 换行、其他 `\x` → x；末尾孤立 `\` 保留 */
+function textUnescape(v: string): string {
+  return v.replace(/\\(.)/g, (_m, n: string) => (n === 'n' || n === 'N' ? '\n' : n === 'r' || n === 'R' ? '' : n));
+}
+
 /** 解析 vCard / VEVENT 行块为字段表 */
 function parsePropBlock(text: string): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const line of text.split(/\r?\n/)) {
+  // RFC 5545 §3.1 / RFC 6350 §3.2 行折叠还原：CRLF+SP/HTAB 为续行标记，先展开再逐行解析
+  const unfolded = text.replace(/\r?\n[ \t]/g, '');
+  for (const line of unfolded.split(/\r?\n/)) {
     const idx = line.indexOf(':');
     if (idx < 0) continue;
     const key = line.slice(0, idx).split(';')[0].toUpperCase();
-    const val = line.slice(idx + 1).trim();
+    const raw = line.slice(idx + 1).trim();
+    // 机器可读属性（日期时间）不反转义，文本属性按转义规则还原（防「解析→重建」二次转义）
+    const val = key === 'DTSTART' || key === 'DTEND' ? raw : textUnescape(raw);
     if (key === 'FN' || key === 'SUMMARY') out.name = val;
     if (key === 'SUMMARY') out.summary = val;
     if (key === 'ORG') out.org = val;
@@ -95,7 +104,7 @@ function parsePropBlock(text: string): Record<string, string> {
     if (key === 'DTSTART') out.start = val;
     if (key === 'DTEND') out.end = val;
     if (key === 'LOCATION') out.location = val;
-    if (key === 'DESCRIPTION') out.desc = val.replace(/\\n/g, '\n');
+    if (key === 'DESCRIPTION') out.desc = val;
   }
   return out;
 }

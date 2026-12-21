@@ -107,7 +107,7 @@
 ```bash
 npm ci          # 安装
 npm run dev     # 开发（http://localhost:5173）
-npm test        # 往返测试：payload 构建 → 渲染 → 解码（37 项）
+npm test        # 往返测试：payload 构建 → 渲染 → 解码（105 项）
 npm run check   # svelte-check 类型与 a11y
 npm run build   # 产物在 dist/
 npm run icons   # 重新生成 PWA 图标（Pillow）

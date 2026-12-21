@@ -51,6 +51,23 @@ check('event 转义', buildPayload('event', { summary: 'a;b,c', location: 'x\\y'
 check('event 纯日期', buildPayload('event', { summary: 'x', start: '2026-01-01' }),
   'BEGIN:VEVENT\nSUMMARY:x\nDTSTART;VALUE=DATE:20260101\nEND:VEVENT');
 
+// ---- 入口归一化 / 行折叠 / 反转义（对齐 Android PayloadsTest/ActionsTest） ----
+check('event 空格时间归一', buildPayload('event', { summary: 'x', start: '2026-01-01 09:00' }),
+  'BEGIN:VEVENT\nSUMMARY:x\nDTSTART:20260101T090000\nEND:VEVENT');
+check('event 小写 t 时间归一', buildPayload('event', { summary: 'x', start: '2026-01-01t09:00' }),
+  'BEGIN:VEVENT\nSUMMARY:x\nDTSTART:20260101T090000\nEND:VEVENT');
+check('event 斜杠日期归一', buildPayload('event', { summary: 'x', start: '2026/01/01 09:30' }),
+  'BEGIN:VEVENT\nSUMMARY:x\nDTSTART:20260101T093000\nEND:VEVENT');
+check('ean13 分隔符归一', autoCheckDigit('ean13', '590-1234-12345'), '5901234123457');
+check('ean13 非数字原样', autoCheckDigit('ean13', 'abc'), 'abc');
+check('ean13 全角数字不动', autoCheckDigit('ean13', '５９０１２３４１２３４５'), '５９０１２３４１２３４５');
+check('vcard 解析反转义', detect('BEGIN:VCARD\nFN:a\\;b\\,c\nEND:VCARD').fields.name, 'a;b,c');
+check('vcard 行折叠展开', detect('BEGIN:VCARD\nVERSION:3.0\nFN:Long Na\n me\nEND:VCARD').fields.name, 'Long Name');
+check('vcard 折叠切断转义', detect('BEGIN:VCARD\nFN:x\\\n ;y\nEND:VCARD').fields.name, 'x;y');
+check('vcard 转义往返不二次转义', detect(buildPayload('vcard', { name: '张;三,李\\四', tel: '123', email: 'a@b.c' })).fields.name, '张;三,李\\四');
+check('dtstart 不反转义', detect('BEGIN:VEVENT\nSUMMARY:x\nDTSTART:20260101T090000\nEND:VEVENT').fields.start, '20260101T090000');
+check('desc 反转义换行', detect('BEGIN:VEVENT\nDESCRIPTION:l1\\nl2\nEND:VEVENT').fields.desc, 'l1\nl2');
+
 // ---- 校验位 ----
 check('ean13 补校验位', autoCheckDigit('ean13', '590123412345').length, 13);
 check('ean13 已满不动', autoCheckDigit('ean13', '5901234123457'), '5901234123457');

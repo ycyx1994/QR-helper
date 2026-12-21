@@ -37,8 +37,9 @@ function wifiEscape(v: string): string {
 
 function dtLocal(v: string): string {
   // 日期时间 "2026-01-01T09:00" → "20260101T090000"；纯日期 "2026-01-01" → "20260101"
-  const flat = v.replace(/[-:]/g, '');
-  return v.includes('T') ? flat.padEnd(15, '0') : flat.slice(0, 8);
+  // 入口归一化：宽容手输——`/` 日期分隔、空格/小写 t 分隔日期与时间（对齐 Android Payloads.kt）
+  const flat = v.trim().replace(/\//g, '-').replace(/ /g, 'T').replace(/t/g, 'T').replace(/[-:]/g, '');
+  return flat.includes('T') ? flat.padEnd(15, '0') : flat.slice(0, 8);
 }
 
 /** vCard 3.0 / iCal 文本值转义：`\` `;` `,` 与换行 */
@@ -48,6 +49,11 @@ function textEscape(v: string): string {
     .replace(/;/g, '\\;')
     .replace(/,/g, '\\,')
     .replace(/\r\n|\r|\n/g, '\\n');
+}
+
+/** textEscape 逆运算（对齐 Android Payloads.kt）：`\r`/`\R` 丢弃、`\n`/`\N` → 换行、其他 `\x` → x；末尾孤立 `\` 保留 */
+export function textUnescape(v: string): string {
+  return v.replace(/\\(.)/g, (_m, n: string) => (n === 'n' || n === 'N' ? '\n' : n === 'r' || n === 'R' ? '' : n));
 }
 
 export function buildPayload(type: PayloadType, f: PayloadFields): string {
@@ -94,7 +100,9 @@ export function buildPayload(type: PayloadType, f: PayloadFields): string {
 
 /** 日期时间属性：纯日期用 VALUE=DATE 形式，日期时间用本地浮动时间 */
 function dtProp(prop: 'DTSTART' | 'DTEND', v: string): string {
-  return v.includes('T') ? `${prop}:${dtLocal(v)}` : `${prop};VALUE=DATE:${dtLocal(v)}`;
+  // 判归一化后的 value 而非原始 v：空格分隔输入此前会打 VALUE=DATE 却给 15 位值
+  const value = dtLocal(v);
+  return value.includes('T') ? `${prop}:${value}` : `${prop};VALUE=DATE:${value}`;
 }
 
 function buildVevent(f: PayloadFields): string {
@@ -131,7 +139,9 @@ export function autoCheckDigit(bcid: Symbology, text: string): string {
   const target: Partial<Record<Symbology, number>> = { ean13: 13, ean8: 8, upca: 12, upce: 8 };
   const len = target[bcid];
   if (!len) return text;
-  const digits = text.replace(/\D/g, '');
+  // 数字码制守卫（对齐 Android Payloads.kt）：非纯数字（+分隔符）输入原样返回，防 "abc" 被剥成垃圾校验位
+  if (!/^[0-9\-\t ]*$/.test(text)) return text;
+  const digits = text.replace(/[^0-9]/g, '');
   if (digits.length === len - 1) {
     // UPC-E 校验位须按展开后的 11 位 UPC-A 计算，直接对 7 位加权会算错
     const data = bcid === 'upce' ? upceToUpca11(digits) : digits;
