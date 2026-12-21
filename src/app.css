@@ -319,7 +319,10 @@ html.ios-standalone .app { height: 100vh; }
 
 /* ===== 对话框 / Toast ===== */
 .overlay {
-  position: fixed; inset: 0; background: rgba(0, 0, 0, .42); z-index: 60;
+  /* 整屏 fixed 层（top:0 + 100vh）而非 inset:0：iOS standalone 下 fixed 的
+     底锚点落在布局视口底线（比屏幕底短一个状态栏高），inset:0 会漏掉底部条带 */
+  position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: 100dvh;
+  background: rgba(0, 0, 0, .42); z-index: 60;
   display: grid; place-items: center; padding: 24px;
 }
 .dialog {
@@ -339,12 +342,24 @@ html.ios-standalone .app { height: 100vh; }
   background: #fff; border-radius: 16px; padding: 8px;
 }
 
+/* toast 整屏层：底部对齐到真实屏幕底（同 .overlay，不用 fixed 底锚点） */
+.toast-region {
+  position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: 100dvh;
+  z-index: 70; pointer-events: none;
+  display: flex; align-items: flex-end; justify-content: center;
+  padding-bottom: calc(96px + var(--sab));
+}
 .toast {
-  position: fixed; left: 50%; bottom: calc(96px + var(--sab)); transform: translateX(-50%);
   background: var(--text); color: var(--bg); padding: 12px 20px; border-radius: 14px; font-size: 13.5px;
-  z-index: 70; box-shadow: 0 8px 24px rgba(0, 0, 0, .25);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .25);
   max-width: calc(100vw - 32px); overflow-wrap: anywhere; text-align: center;
 }
+
+/* iOS 主屏幕 PWA：100dvh 短一个状态栏，整屏层改用 100vh（同 .app，须在基础规则之后） */
+@media (display-mode: standalone) {
+  .overlay, .toast-region { height: 100vh; }
+}
+html.ios-standalone .overlay, html.ios-standalone .toast-region { height: 100vh; }
 
 /* ===== 桌面响应式（≥1024px）：左侧收缩导航 + 分栏布局 ===== */
 @media (min-width: 1024px) {
@@ -379,7 +394,7 @@ html.ios-standalone .app { height: 100vh; }
     max-width: 1180px; margin: 0 auto; width: 100%;
     box-sizing: border-box; padding: 8px 28px 48px;
   }
-  .toast { bottom: 28px; }
+  .toast-region { padding-bottom: 28px; }
 
   /* 分栏：左=表单/取景框，右=预览/结果（sticky 跟随） */
   .two-col {

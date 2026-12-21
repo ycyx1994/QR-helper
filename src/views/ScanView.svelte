@@ -136,7 +136,7 @@
       if (scanning) stop();
     } else if (wasScanning) {
       wasScanning = false;
-      // iOS PWA：恢复可见时不自动重开（系统可能再次弹权限框），由用户点击「继续扫描」
+      // iOS PWA：恢复可见时不自动重开（系统可能再次弹权限框），由用户点击「开始相机 / 继续扫描」
       if (!iosPwa) void start();
     }
   }
