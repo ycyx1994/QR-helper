@@ -35,7 +35,17 @@ export function initSafeArea(): void {
     root.setProperty('--sab', `${bottom}px`);
   };
 
-  apply();
+  // 启动初期 webview 尚未铺满到状态栏下方，env() 会暂报 0；此刻冻结会把 0
+  // 写死、盖掉 CSS 实时值（顶栏钻进状态栏一下再跳回）。等 load 后再冻结，
+  // 之前保持 CSS 默认的实时 env()；个别机型 webview 铺满晚于 load，延时补测一次
+  const boot = () => {
+    apply();
+    setTimeout(apply, 800);
+  };
+  if (document.readyState === 'complete') boot();
+  else window.addEventListener('load', boot, { once: true });
+  // 后台返回等场景安全区可能变化，及时重测（幂等）
+  window.addEventListener('pageshow', apply);
 
   // resize（键盘弹出/收起、视口高度变化）伴随 env() 抖动采样，等稳定后再更新
   let timer: ReturnType<typeof setTimeout> | undefined;

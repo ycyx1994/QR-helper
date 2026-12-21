@@ -112,7 +112,7 @@
   }
 </script>
 
-<div class="appbar" style="position:static;background:none;backdrop-filter:none;padding-left:16px;padding-right:8px">
+<div class="appbar sub" style="position:static;background:none;padding-left:16px;padding-right:8px">
   <div class="search" style="flex:1;margin:0">
     <Icon name="search" cls="ic-sm" />
     <input type="search" placeholder={$_('hist.search')} bind:value={search} />
